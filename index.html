@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Creative To-Do List App</title>
+
+    <style>
+    /* Reset & base */
+    * { box-sizing: border-box; }
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #fff;
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    header {
+        text-align: center;
+        padding: 2rem 1rem 1rem;
+        background: rgba(0, 0, 0, 0.2);
+        width: 100%;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    header h1 { margin: 0; font-size: 2.5rem; letter-spacing: 2px; text-shadow: 1px 1px 5px rgba(0,0,0,0.4); }
+    header p { margin-top: 0.3rem; font-style: italic; color: #d2d2ff; }
+
+    main { padding: 2rem 1rem; max-width: 960px; width: 100%; flex-grow: 1; }
+
+    .form-section {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 1.5rem 2rem;
+        border-radius: 10px;
+        margin-bottom: 2rem;
+        box-shadow: 0 8px 20px rgba(255,255,255,0.1);
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1rem 1.5rem;
+        align-items: end;
+    }
+    .form-grid label { display: block; margin-bottom: 0.3rem; font-weight: 600; }
+    .required { color: #ff6b6b; }
+
+    input, textarea {
+        width: 100%;
+        padding: 0.5rem 0.6rem;
+        border-radius: 6px;
+        border: none;
+        font-size: 1rem;
+        transition: box-shadow 0.3s ease;
+    }
+
+    input:focus, textarea:focus { outline: none; box-shadow: 0 0 6px 2px #ff6b6b; background: #fff; color: #333; }
+
+    .desc-field { grid-column: 1 / -1; position: relative; }
+    .char-count { font-size: 0.8rem; color: #f3f3f3cc; position: absolute; bottom: 6px; right: 10px; }
+
+    .form-actions { margin-top: 1rem; display: flex; gap: 1rem; }
+
+    button {
+        background: #ff6b6b; border: none; color: #fff; font-weight: 700;
+        padding: 0.8rem 1.4rem; border-radius: 8px; cursor: pointer; font-size: 1.1rem;
+        transition: background 0.25s ease; box-shadow: 0 4px 10px #ff6b6baa;
+    }
+    button:hover { background: #ff3b3b; box-shadow: 0 6px 14px #ff3b3bcc; }
+    button.hidden { display: none; }
+
+    .table-section { overflow-x: auto; }
+
+    #taskTable {
+        width: 100%; border-collapse: collapse; background: rgba(255, 255, 255, 0.1);
+        border-radius: 12px; box-shadow: 0 8px 20px rgba(255, 107, 107, 0.2);
+    }
+    #taskTable thead { background: #ff6b6b; color: #fff; font-weight: 700; }
+    #taskTable th, #taskTable td { padding: 0.85rem 1rem; text-align: left; vertical-align: middle; }
+    #taskTable tbody tr { border-bottom: 1px solid #ff6b6b66; transition: background 0.25s ease; }
+    #taskTable tbody tr:hover { background: #ff6b6b33; }
+
+    .action-btn { background: transparent; border: none; cursor: pointer; font-weight: 600; color: #fff; margin-right: 0.6rem; padding: 0.3rem 0.6rem; border-radius: 5px; transition: background 0.2s ease; }
+    .action-btn.edit { background: #ffd93b; color: #222; }
+    .action-btn.edit:hover { background: #ffea5a; }
+    .action-btn.delete { background: #ff3b3b; }
+    .action-btn.delete:hover { background: #d10f0f; }
+
+    .no-tasks-message { margin-top: 1rem; font-style: italic; color: #ffc0c0; text-align: center; }
+    .small-muted { font-size: 0.85rem; color: #ffe8e8; opacity: 0.9; }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Creative To-Do List</h1>
+        <p>Manage your projects with flair and ease</p>
+    </header>
+
+    <main>
+        <section class="form-section">
+            <form id="taskForm" autocomplete="off" novalidate>
+                <div class="form-grid">
+                    <div>
+                        <label for="customer">Customer<span class="required">*</span></label>
+                        <input type="text" id="customer" required />
+                    </div>
+                    <div>
+                        <label for="project">Project<span class="required">*</span></label>
+                        <input type="text" id="project" required />
+                    </div>
+                    <div>
+                        <label for="dueDate">Due Date<span class="required">*</span></label>
+                        <input type="date" id="dueDate" required />
+                    </div>
+                    <div>
+                        <label for="owner">Owner</label>
+                        <input type="text" id="owner" />
+                    </div>
+                    <div class="desc-field">
+                        <label for="description">Task Description<span class="required">*</span></label>
+                        <textarea id="description" maxlength="200" rows="3" required></textarea>
+                        <small class="char-count" id="descCount">0 / 200 chars</small>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" id="submitBtn">Add Task</button>
+                    <button type="button" id="cancelEditBtn" class="hidden">Cancel Edit</button>
+                </div>
+            </form>
+            <div class="small-muted" style="margin-top:8px">Tasks are saved locally in your browser (localStorage).</div>
+        </section>
+
+        <section class="table-section">
+            <table id="taskTable" aria-describedby="noTasksMsg">
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Project</th>
+                        <th>Due Date</th>
+                        <th>Owner</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+
+            <p id="noTasksMsg" class="no-tasks-message">No tasks added yet!</p>
+        </section>
+    </main>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const taskForm = document.getElementById('taskForm');
+        const customerInput = document.getElementById('customer');
+        const projectInput = document.getElementById('project');
+        const dueDateInput = document.getElementById('dueDate');
+        const ownerInput = document.getElementById('owner');
+        const descriptionInput = document.getElementById('description');
+        const descCount = document.getElementById('descCount');
+        const taskTableBody = document.querySelector('#taskTable tbody');
+        const noTasksMsg = document.getElementById('noTasksMsg');
+        const submitBtn = document.getElementById('submitBtn');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+        if (!taskForm || !customerInput || !projectInput || !dueDateInput || !descriptionInput || !taskTableBody) {
+            console.error('Required DOM elements not found — script aborted.');
+            return;
+        }
+
+        let tasks = [];
+        let editIndex = -1;
+
+        // Update character count for description
+        descriptionInput.addEventListener('input', () => {
+            descCount.textContent = `${descriptionInput.value.length} / 200 chars`;
+        });
+
+        // Load tasks from localStorage safely
+        function loadTasks() {
+            const raw = localStorage.getItem('tasks');
+            if (!raw) { tasks = []; renderTasks(); return; }
+            try {
+                const parsed = JSON.parse(raw);
+                tasks = Array.isArray(parsed) ? parsed : [];
+            } catch (err) {
+                console.warn('Could not parse saved tasks, resetting storage.', err);
+                tasks = [];
+                localStorage.removeItem('tasks');
+            }
+            tasks.sort((a, b) => {
+                const da = a && a.dueDate ? new Date(a.dueDate) : null;
+                const db = b && b.dueDate ? new Date(b.dueDate) : null;
+                if (!da && !db) return 0;
+                if (!da) return 1;
+                if (!db) return -1;
+                return da - db;
+            });
+            renderTasks();
+        }
+
+        // Save tasks to localStorage
+        function saveTasks() {
+            try {
+                localStorage.setItem('tasks', JSON.stringify(tasks));
+            } catch (err) {
+                console.error('Failed to save tasks to localStorage:', err);
+            }
+        }
+
+        // Format due date as localized string or dash
+        function formatDueDate(value) {
+            if (!value) return '-';
+            const d = new Date(value);
+            if (isNaN(d)) return '-';
+            return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        // Escape HTML to prevent injection
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '-';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Render task list in table
+        function renderTasks() {
+            taskTableBody.innerHTML = '';
+            if (!tasks.length) {
+                noTasksMsg.style.display = 'block';
+                return;
+            }
+            noTasksMsg.style.display = 'none';
+
+            tasks.forEach((task, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${escapeHTML(task.customer)}</td>
+                    <td>${escapeHTML(task.project)}</td>
+                    <td>${formatDueDate(task.dueDate)}</td>
+                    <td>${escapeHTML(task.owner || '-')}</td>
+                    <td>${escapeHTML(task.description)}</td>
+                    <td>
+                        <button class="action-btn edit" onclick="editTask(${index})" aria-label="Edit task ${index + 1}">Edit</button>
+                        <button class="action-btn delete" onclick="deleteTask(${index})" aria-label="Delete task ${index + 1}">Delete</button>
+                    </td>
+                `;
+                taskTableBody.appendChild(tr);
+            });
+        }
+
+        // Add or update a task
+        taskForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            if (!customerInput.value.trim() || !projectInput.value.trim() || !dueDateInput.value) {
+                taskForm.reportValidity();
+                return;
+            }
+
+            const newTask = {
+                customer: customerInput.value.trim(),
+                project: projectInput.value.trim(),
+                dueDate: dueDateInput.value || '',
+                owner: ownerInput.value.trim(),
+                description: descriptionInput.value.trim(),
+            };
+
+            if (editIndex === -1) {
+                tasks.push(newTask);
+            } else {
+                tasks[editIndex] = newTask;
+                submitBtn.textContent = 'Add Task';
+                cancelEditBtn.classList.add('hidden');
+                editIndex = -1;
+            }
+
+            tasks.sort((a, b) => {
+                const da = a && a.dueDate ? new Date(a.dueDate) : null;
+                const db = b && b.dueDate ? new Date(b.dueDate) : null;
+                if (!da && !db) return 0;
+                if (!da) return 1;
+                if (!db) return -1;
+                return da - db;
+            });
+
+            saveTasks();
+            renderTasks();
+            taskForm.reset();
+            descCount.textContent = '0 / 200 chars';
+        });
+
+        // Delete a task
+        function deleteTask(index) {
+            if (!Number.isInteger(index) || index < 0 || index >= tasks.length) return;
+            if (confirm('Are you sure you want to delete this task?')) {
+                tasks.splice(index, 1);
+                saveTasks();
+                renderTasks();
+                if (editIndex === index) {
+                    cancelEditBtn.click();
+                }
+            }
+        }
+
+        // Edit a task
+        function editTask(index) {
+            if (!Number.isInteger(index) || index < 0 || index >= tasks.length) return;
+            const task = tasks[index];
+            customerInput.value = task.customer || '';
+            projectInput.value = task.project || '';
+            dueDateInput.value = task.dueDate || '';
+            ownerInput.value = task.owner || '';
+            descriptionInput.value = task.description || '';
+            descCount.textContent = `${(task.description || '').length} / 200 chars`;
+            submitBtn.textContent = 'Update Task';
+            cancelEditBtn.classList.remove('hidden');
+            editIndex = index;
+            customerInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        // Expose edit and delete functions for inline onclick
+        window.editTask = editTask;
+        window.deleteTask = deleteTask;
+
+        // Cancel edit mode
+        cancelEditBtn.addEventListener('click', () => {
+            taskForm.reset();
+            descCount.textContent = '0 / 200 chars';
+            submitBtn.textContent = 'Add Task';
+            cancelEditBtn.classList.add('hidden');
+            editIndex = -1;
+        });
+
+        // Initialize on page load
+        loadTasks();
+    });
+    </script>
+
+</body>
+</html>
